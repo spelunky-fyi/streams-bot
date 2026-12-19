@@ -8,7 +8,7 @@ TimeoutStartSec=0
 Restart=always
 ExecStartPre=-/usr/bin/docker rm %n
 ExecStart=/usr/bin/docker run --rm --name %n streams-bot:docker
-ExecStop=/usr/bin/docker rm %n
+ExecStop=/usr/bin/docker stop %n
 
 [Install]
 WantedBy=default.target
