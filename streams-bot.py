@@ -59,7 +59,9 @@ class StreamRecord:
         embed = discord.Embed(title=self.url, url=self.url, color=EMBED_COLOR)
         embed.set_author(name=f"{self.username} {AUTHOR_SUFFIX}", url=self.url)
         embed.set_thumbnail(url=self.logo)
-        embed.add_field(name="Game", value=self.game, inline=False)
+        # YouTube streams don't come with a game
+        if self.game:
+            embed.add_field(name="Game", value=self.game, inline=False)
         embed.add_field(name="Stream Title", value=self.status, inline=False)
         return embed
 
@@ -117,7 +119,7 @@ class StreamsSync(commands.Cog):
         for field in message.embeds[0].fields:
             fields[field.name] = field.value
 
-        if record.game.strip() != fields.get("Game"):
+        if (record.game or "").strip() != fields.get("Game", ""):
             logging.info(
                 "Game changed. Before: %s, After: %s",
                 repr(fields.get("Game")),
@@ -125,11 +127,15 @@ class StreamsSync(commands.Cog):
             )
             return True
 
-        if record.status.strip() != fields.get("Stream Title"):
+        status = None
+        if record.status is not None:
+            status = record.status.strip()
+
+        if status != fields.get("Stream Title"):
             logging.info(
                 "Status changed. Before: %s, After: %s",
                 repr(fields.get("Stream Title")),
-                repr(record.status),
+                repr(status),
             )
             return True
 
@@ -164,7 +170,7 @@ class StreamsSync(commands.Cog):
                 await channel.send(embed=record.to_embed())
             elif self.contents_changed(record, messages[twitch_name]):
                 logging.info("Updating stream info for %s", twitch_name)
-                await channel.edit(embed=record.to_embed())
+                await messages[twitch_name].edit(embed=record.to_embed())
 
             # Remove from messages to signal we're done processing. Any left
             # over messages will be deleted.
